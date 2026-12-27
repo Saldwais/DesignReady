@@ -222,5 +222,80 @@ class AuditTest(unittest.TestCase):
         with patch("sys.stdin", StringIO('{"project":"first","project":"second"}')), redirect_stderr(StringIO()):
             self.assertEqual(designready.main(["-"]), 2)
 
+
+class ArtifactTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        import hashlib
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.manifest = copy.deepcopy(FIXTURE)
+        for i,e in enumerate(self.manifest["evidence"]):
+            data = f"original record {i}".encode()
+            name = f"record{i}.txt"
+            (self.root/name).write_bytes(data)
+            e["artifacts"] = [{"path":name,"sha256":hashlib.sha256(data).hexdigest()}]
+    def run_audit(self):
+        return designready.audit(self.manifest, artifact_root=self.root)
+    def test_verified(self):
+        r = self.run_audit()
+        self.assertEqual(r["requirements_verified"],2)
+        self.assertEqual(r["status"],"COMPLETE_MANIFEST")
+        self.assertEqual(r["artifact_verification"]["evidence"][0]["results"],["matched"])
+        self.assertTrue(all(c["verified"] for c in r["artifact_verification"]["requirement_coverage"]))
+    def test_missing_descriptor(self):
+        self.manifest["evidence"][0].pop("artifacts")
+        r=self.run_audit()
+        self.assertEqual(r["status"],"BLOCKED")
+        self.assertEqual(r["requirements_verified"],1)
+    def test_missing_file(self):
+        (self.root/"record0.txt").unlink()
+        self.assertEqual(self.run_audit()["artifact_verification"]["evidence"][0]["results"],["unreadable"])
+    def test_tamper(self):
+        (self.root/"record0.txt").write_bytes(b"changed")
+        self.assertEqual(self.run_audit()["requirements_verified"],1)
+        self.assertEqual(self.run_audit()["artifact_verification"]["evidence"][0]["results"],["digest_mismatch"])
+    def test_traversal_rejected(self):
+        for path in ("../outside.txt","/etc/passwd","C:\\x","a/../b","a//b"):
+            with self.subTest(path=path):
+                self.manifest["evidence"][0]["artifacts"][0]["path"] = path
+                self.assertEqual(self.run_audit()["artifact_verification"]["evidence"][0]["results"],["unsafe_path"])
+    def test_symlink_rejected(self):
+        link=self.root/"link"
+        try:
+            link.symlink_to(self.root/"record0.txt")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlink unsupported")
+        self.manifest["evidence"][0]["artifacts"][0]["path"]="link"
+        self.assertEqual(self.run_audit()["artifact_verification"]["evidence"][0]["results"],["unsafe_path"])
+    def test_directory_rejected(self):
+        (self.root/"folder").mkdir()
+        self.manifest["evidence"][0]["artifacts"][0]["path"]="folder"
+        self.assertEqual(self.run_audit()["artifact_verification"]["evidence"][0]["results"],["not_regular_file"])
+    def test_digest_malformed(self):
+        self.manifest["evidence"][0]["artifacts"][0]["sha256"]="abc"
+        with self.assertRaises(designready.InputError): self.run_audit()
+    def test_stale_no_read(self):
+        self.manifest["evidence"][0]["revision"]="R1"
+        self.manifest["evidence"][0]["artifacts"][0]["path"]="../outside"
+        r=self.run_audit(); self.assertEqual(r["requirements_verified"],1)
+        self.assertEqual([x["evidence_id"] for x in r["artifact_verification"]["evidence"]],["E2"])
+    def test_default_compatible(self):
+        self.manifest["evidence"][0].pop("artifacts")
+        r=designready.audit(self.manifest)
+        self.assertEqual(r["status"],"COMPLETE_MANIFEST")
+        self.assertNotIn("artifact_verification",r)
+    def test_cli_strict(self):
+        from unittest.mock import patch
+        out = StringIO()
+        with patch("sys.stdin",StringIO(json.dumps(self.manifest))),redirect_stdout(out):
+            self.assertEqual(designready.main(["-","--artifact-root",str(self.root)]),0)
+        self.assertEqual(json.loads(out.getvalue())["requirements_verified"],2)
+    def test_unverified_does_not_override_signoff(self):
+        self.manifest["signoff"]["status"]="pending"
+        self.assertEqual(self.run_audit()["status"],"BLOCKED")
+
 if __name__ == "__main__":
     unittest.main()

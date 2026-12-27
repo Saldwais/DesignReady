@@ -41,7 +41,7 @@ Input malformed or ambiguous enough to prevent audit (duplicate IDs/JSON keys, n
 
 ## Manifest
 
-Inspect [examples/complete.json](examples/complete.json) to write your own. Use a new revision each time the released design changes. Evidence and signoff reference strings point to user-managed records; DesignReady never opens them. Approved materials with no linked declared process trigger a warning to verify the intended scope (for example, whether a listed spare or alternate belongs in the manifest).
+Inspect [examples/complete.json](examples/complete.json) to write your own. Use a new revision each time the released design changes. Evidence and signoff reference strings point to user-managed records; by default DesignReady never opens them. Approved materials with no linked declared process trigger a warning to verify the intended scope (for example, whether a listed spare or alternate belongs in the manifest).
 
 Top-level keys: project, revision, requirements, evidence, materials, processes, risks, checklist, signoff.
 
@@ -64,9 +64,29 @@ Exactly matching unit labels are required. No automatic unit conversion. A repor
 
 A zero exit code is **not** a release approval, and the manifest's signoff is only a claim. It is not a digital signature or approval enforcement mechanism. Use real, authenticated records and qualified human review for safety, material suitability, tolerances, supplier qualifications, applicability, regulation, and final release. Not intended for safety-critical, regulated, hazardous or weapon engineering.
 
+## Optional local evidence-byte verification
+
+For each current-revision passing evidence row, add an `artifacts` array:
+`[{"path":"record.txt","sha256":"64 hexadecimal characters"}]`. Run
+`python designready.py manifest.json --artifact-root ./trusted-records`.
+Every declared artifact must be a regular local file below the explicit root
+with the expected bytes; missing, modified, unsafe-path and oversized artifacts
+block coverage. Symlinks, absolute paths, parent traversal and non-regular files
+are rejected. Files are streamed, limited to 16 MiB each and 256 total entries
+(32 per row). Use a trusted, stable directory without concurrent changes; this
+is not an adversarial filesystem sandbox. No network access or implicit
+downloads. Stale or nonpassing evidence is not opened. The JSON report includes
+digest-check results and linked requirement coverage. With no option, the
+previous documentary behavior is unchanged.
+
+A SHA-256 match establishes byte equality to a supplied digest, not provenance,
+content correctness, signature, approval or engineering fitness. The caller is
+responsible for obtaining trustworthy digests and human approval. Signoff
+requirements remain unchanged. In particular an unknown signoff is still blocked.
+
 ## Roadmap
 
-Candidate extensions: controlled schema evolution, signed evidence and independent record verification, BOM revision integration, and adapters to established product lifecycle management systems. These are **not** implemented in v0.1.
+Candidate extensions: controlled schema evolution, signed evidence and independent source authentication, BOM revision integration, and adapters to established product lifecycle management systems. These are **not** implemented in v0.1.
 
 ## Credits & license
 
