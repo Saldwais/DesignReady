@@ -1,6 +1,8 @@
 # DesignReady
 
-![DesignReady marketing illustration](docs/marketing/project-cover.jpg)
+[![DesignReady project showcase and documented evidence](docs/marketing/project-evidence.jpg)](https://github.com/Saldwais/DesignReady/blob/main/validation/gorgon-environmental-sensor.md)
+
+**[Explore the documented evidence](https://github.com/Saldwais/DesignReady/blob/main/validation/gorgon-environmental-sensor.md)** · [View original project artwork](docs/marketing/project-cover.jpg)
 
 A deterministic, dependency-free engineering handoff auditor. DesignReady helps small engineering teams catch documentary gaps **before** handing a design to manufacturing. It does not design a part, authenticate evidence, certify a product, or authorize manufacture.
 
