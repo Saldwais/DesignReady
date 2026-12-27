@@ -1,0 +1,223 @@
+{
+  "project": "OpenFlexure Block Stage v1.1.0 retrospective documentary review",
+  "revision": "v1.1.0@1ae460826b353180e27878f7d292ecbe5ce88a45",
+  "requirements": [
+    {
+      "id": "R-BOM",
+      "description": "Current pinned design documents component and material specifications for selected PLA and actuator fasteners (review scope only).",
+      "required": true,
+      "method": "review"
+    },
+    {
+      "id": "R-PROCESS-DOC",
+      "description": "Current pinned design documents print orientation and no-support restriction.",
+      "required": true,
+      "method": "review"
+    },
+    {
+      "id": "R-X-RES",
+      "description": "Audit target: X-axis smallest demonstrated movement <=100 nm; not an author-signed production acceptance criterion.",
+      "required": true,
+      "method": "measurement",
+      "limit": {
+        "unit": "nm",
+        "max": 100
+      }
+    },
+    {
+      "id": "R-Z-RES",
+      "description": "Audit target: Z-axis smallest demonstrated movement <=100 nm; not an author-signed production acceptance criterion.",
+      "required": true,
+      "method": "measurement",
+      "limit": {
+        "unit": "nm",
+        "max": 100
+      }
+    },
+    {
+      "id": "R-DRIFT",
+      "description": "Audit target: mean 16-hour drift <=2 micrometres under the reported experiment conditions; curator's diagnostic threshold, not release specification.",
+      "required": true,
+      "method": "measurement",
+      "limit": {
+        "unit": "um",
+        "max": 2
+      }
+    },
+    {
+      "id": "R-DEMO",
+      "description": "Current release experiment demonstrates automatic fibre alignment.",
+      "required": true,
+      "method": "test"
+    },
+    {
+      "id": "R-ASSEMBLY",
+      "description": "Traceable inspection record for a newly manufactured current-revision specimen.",
+      "required": true,
+      "method": "inspection"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-BOM",
+      "requirement_id": "R-BOM",
+      "revision": "v1.1.0@1ae460826b353180e27878f7d292ecbe5ce88a45",
+      "method": "review",
+      "reference": "https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/Hardware.yaml and https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/print_parts.md",
+      "outcome": "pass",
+      "notes": "Curator verified presence of relevant documentary specifications; not materials procurement approval."
+    },
+    {
+      "id": "E-PROCESS-DOC",
+      "requirement_id": "R-PROCESS-DOC",
+      "revision": "v1.1.0@1ae460826b353180e27878f7d292ecbe5ce88a45",
+      "method": "review",
+      "reference": "https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/print_parts.md",
+      "outcome": "pass",
+      "notes": "Curator verified stated restrictions, not process conformance."
+    },
+    {
+      "id": "E-X-2020",
+      "requirement_id": "R-X-RES",
+      "revision": "v1.0.0-paper-2020",
+      "method": "measurement",
+      "reference": "https://arxiv.org/html/1911.09986v1 section 3.2 Fig. 5a; published study DOI 10.1364/OE.384207",
+      "outcome": "pass",
+      "unit": "nm",
+      "value": 62,
+      "notes": "Characteristic example, not guaranteed tolerance."
+    },
+    {
+      "id": "E-Z-2020",
+      "requirement_id": "R-Z-RES",
+      "revision": "v1.0.0-paper-2020",
+      "method": "measurement",
+      "reference": "https://arxiv.org/html/1911.09986v1 section 3.2 Fig. 5b; published study DOI 10.1364/OE.384207",
+      "outcome": "pass",
+      "unit": "nm",
+      "value": 57,
+      "notes": "Characteristic example, not guaranteed tolerance."
+    },
+    {
+      "id": "E-DRIFT-2020",
+      "requirement_id": "R-DRIFT",
+      "revision": "v1.0.0-paper-2020",
+      "method": "measurement",
+      "reference": "https://arxiv.org/html/1911.09986v1 section 3.1; published study DOI 10.1364/OE.384207",
+      "outcome": "pass",
+      "unit": "um",
+      "value": 1.6,
+      "notes": "Reported mean 16-hour drift in ambient unpowered measurement, not maximum."
+    },
+    {
+      "id": "E-DEMO-2020",
+      "requirement_id": "R-DEMO",
+      "revision": "v1.0.0-paper-2020",
+      "method": "test",
+      "reference": "https://arxiv.org/html/1911.09986v1 section 4; published study DOI 10.1364/OE.384207",
+      "outcome": "pass",
+      "notes": "Authors reported one illustrative demonstration; not current revision or a success rate."
+    }
+  ],
+  "materials": [
+    {
+      "id": "M-PLA",
+      "grade": "PLA; exact lot and supplier grade not established",
+      "specification": "https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/print_parts.md",
+      "approved": false
+    },
+    {
+      "id": "M-SCREW",
+      "grade": "A2 stainless steel fastener",
+      "specification": "M3x25 screw ISO 4017 / DIN 933, https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/Hardware.yaml",
+      "approved": false
+    },
+    {
+      "id": "M-NUT",
+      "grade": "Brass; exact alloy lot not established",
+      "specification": "M3 nut ISO 4032 / DIN 934, https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/Hardware.yaml",
+      "approved": false
+    }
+  ],
+  "processes": [
+    {
+      "id": "P-FDM",
+      "name": "Material extrusion of selected printed parts",
+      "material_id": "M-PLA",
+      "qualified": false,
+      "constraints": [
+        {
+          "name": "Current specimen record confirms the documented orientation and absence of supports",
+          "met": false
+        }
+      ]
+    },
+    {
+      "id": "P-ACTUATOR",
+      "name": "Assembly using the selected documented motor lead screw",
+      "material_id": "M-SCREW",
+      "qualified": false,
+      "constraints": [
+        {
+          "name": "Inspection and torque/fit evidence for selected actual assembly (not present in reviewed public sources)",
+          "met": false
+        }
+      ]
+    },
+    {
+      "id": "P-NUT",
+      "name": "Captive nut assembly",
+      "material_id": "M-NUT",
+      "qualified": false,
+      "constraints": [
+        {
+          "name": "Current specimen fit and component traceability",
+          "met": false
+        }
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "K-DRIFT",
+      "description": "Environmental conditions can affect drift; current specimen mitigation has not been assessed.",
+      "severity": "medium",
+      "owner": "Unassigned in curator dossier, not a project claim",
+      "status": "open"
+    }
+  ],
+  "checklist": [
+    {
+      "id": "C-SPEC",
+      "item": "Public specification references reviewed for selected components",
+      "complete": true,
+      "reviewed_by": "Independent documentary audit curator (not project release authority)",
+      "reference": "https://gitlab.com/openflexure/openflexure-block-stage/-/blob/1ae460826b353180e27878f7d292ecbe5ce88a45/docs/Hardware.yaml"
+    },
+    {
+      "id": "C-REV",
+      "item": "Match performance test specimen to v1.1.0 revision",
+      "complete": false
+    },
+    {
+      "id": "C-LOT",
+      "item": "Record actual production material lot and process qualification",
+      "complete": false
+    },
+    {
+      "id": "C-RELEASE",
+      "item": "Authorized release review",
+      "complete": false
+    }
+  ],
+  "signoff": {
+    "status": "pending",
+    "revision": "v1.1.0@1ae460826b353180e27878f7d292ecbe5ce88a45"
+  },
+  "metadata": {
+    "scope": "Retrospective audit of selected public sources, not a full BOM or manufacturing release; unknown approval/conformance is encoded conservatively as false (not evidence of an actual failure). Historical v1.0.0 label from v1.1.0 tag message.",
+    "source_tag": "https://gitlab.com/openflexure/openflexure-block-stage/-/tags/v1.1.0",
+    "publication": "https://doi.org/10.1364/OE.384207",
+    "dataset": "https://doi.org/10.15125/BATH-00737"
+  }
+}
