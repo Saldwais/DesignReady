@@ -1,5 +1,7 @@
 # DesignReady
 
+![DesignReady marketing illustration](docs/marketing/project-cover.jpg)
+
 A deterministic, dependency-free engineering handoff auditor. DesignReady helps small engineering teams catch documentary gaps **before** handing a design to manufacturing. It does not design a part, authenticate evidence, certify a product, or authorize manufacture.
 
 ## Why
