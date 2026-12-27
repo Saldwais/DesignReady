@@ -1,0 +1,90 @@
+{
+  "project": "Synthetic low-load desk organizer",
+  "revision": "R2",
+  "requirements": [
+    {
+      "id": "R1",
+      "description": "Width range",
+      "required": true,
+      "method": "measurement",
+      "limit": {
+        "unit": "mm",
+        "min": 98,
+        "max": 102
+      }
+    },
+    {
+      "id": "R2",
+      "description": "No burrs",
+      "required": true,
+      "method": "inspection"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "requirement_id": "R1",
+      "revision": "R2",
+      "method": "measurement",
+      "reference": "synthetic measurement record",
+      "outcome": "pass",
+      "value": 105,
+      "unit": "mm"
+    },
+    {
+      "id": "E2",
+      "requirement_id": "R2",
+      "revision": "R2",
+      "method": "inspection",
+      "reference": "synthetic inspection",
+      "outcome": "pass"
+    }
+  ],
+  "materials": [
+    {
+      "id": "M1",
+      "grade": "Generic PLA",
+      "specification": "Synthetic supplier sheet",
+      "approved": true,
+      "approval_reference": "synthetic material review"
+    }
+  ],
+  "processes": [
+    {
+      "id": "P1",
+      "name": "Prototype assembly",
+      "material_id": "M1",
+      "qualified": false,
+      "qualification_reference": "synthetic trial",
+      "constraints": [
+        {
+          "name": "Fit checked",
+          "met": true,
+          "reference": "synthetic fit check"
+        }
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "K1",
+      "description": "Poor fit",
+      "severity": "high",
+      "status": "open",
+      "owner": "Demo reviewer",
+      "disposition_reference": "synthetic tolerance review"
+    }
+  ],
+  "checklist": [
+    {
+      "id": "C1",
+      "item": "Drawing reviewed",
+      "complete": true,
+      "reviewed_by": "Demo reviewer",
+      "reference": "synthetic drawing review"
+    }
+  ],
+  "signoff": {
+    "status": "pending"
+  }
+}
