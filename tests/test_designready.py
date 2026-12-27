@@ -155,6 +155,47 @@ class AuditTest(unittest.TestCase):
         m["requirements"][0]["required"] = "yes"
         with self.assertRaises(designready.InputError):
             self.report(m)
+    def test_invalid_evidence_method_for_stale(self):
+        m = self.manifest()
+        m["evidence"][0].update(revision="R1", method="not-a-method")
+        with self.assertRaises(designready.InputError):
+            self.report(m)
+    def test_invalid_evidence_method_for_orphan(self):
+        m = self.manifest()
+        m["evidence"][0].update(requirement_id="absent", method="not-a-method")
+        with self.assertRaises(designready.InputError):
+            self.report(m)
+    def test_invalid_evidence_method_for_current(self):
+        m = self.manifest()
+        m["evidence"][0]["method"] = "not-a-method"
+        with self.assertRaises(designready.InputError):
+            self.report(m)
+    def test_unknown_nested_metadata_nonfinite(self):
+        for val in (float("nan"),float("inf"),float("-inf")):
+            with self.subTest(val=val):
+                m = self.manifest()
+                m["metadata"] = {"nested":[{"unknown":val}]}
+                with self.assertRaises(designready.InputError):
+                    self.report(m)
+    def test_approved_unused_material_warns(self):
+        m = self.manifest()
+        m["materials"].append({**m["materials"][0], "id":"M2"})
+        self.assert_code(m, "MATERIAL_UNUSED")
+        self.assertEqual(self.report(m)["status"], "REVIEW_WARNINGS")
+    def test_finite_metadata_is_permitted(self):
+        m = self.manifest()
+        m["metadata"] = {"nested":[{"unknown":1.2}]}
+        self.assertEqual(self.report(m)["status"], "COMPLETE_MANIFEST")
+    def test_cli_nonfinite_json_constants_and_overflow(self):
+        from unittest.mock import patch
+        for constant in ("NaN", "Infinity", "-Infinity", "1e999", "-1e999"):
+            with self.subTest(constant=constant):
+                payload = json.dumps(self.manifest())[:-1] + ',"metadata":{"value":' + constant + '}}'
+                out, err = StringIO(), StringIO()
+                with patch("sys.stdin", StringIO(payload)), redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(designready.main(["-"]), 2)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn("Input error:", err.getvalue())
     def test_order_independence(self):
         m = self.manifest()
         m["evidence"][0]["value"] = 0

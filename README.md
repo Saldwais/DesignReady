@@ -25,7 +25,7 @@ The examples are intentionally **synthetic**, for a low-load desk organizer. The
 | Dimension | Example issue detected |
 |---|---|
 | Scope | Empty checklist, no required requirements |
-| Traceability | Evidence refers to undeclared requirement |
+| Traceability | Evidence refers to undeclared requirement; approved unused material flags scope |
 | Revision | Evidence does not match release revision |
 | Verification | Contradictory evidence, failed verification or mismatched method |
 | Coverage | Required requirement lacks passing current evidence |
@@ -37,11 +37,11 @@ The examples are intentionally **synthetic**, for a low-load desk organizer. The
 | Checklist | Incomplete tasks or missing reviewer/evidence |
 | Approval | Missing or stale human release signoff |
 
-Input malformed or ambiguous enough to prevent audit (duplicate IDs/JSON keys, non-finite values, invalid enums, reversed tolerances) fails closed.
+Input malformed or ambiguous enough to prevent audit (duplicate IDs/JSON keys, non-finite values anywhere in the manifest, invalid enums even in stale or orphaned evidence, reversed tolerances) fails closed. Unknown fields are permitted as metadata, but their values must remain finite JSON data.
 
 ## Manifest
 
-Inspect [examples/complete.json](examples/complete.json) to write your own. Use a new revision each time the released design changes. Evidence and signoff reference strings point to user-managed records; DesignReady never opens them.
+Inspect [examples/complete.json](examples/complete.json) to write your own. Use a new revision each time the released design changes. Evidence and signoff reference strings point to user-managed records; DesignReady never opens them. Approved materials with no linked declared process trigger a warning to verify the intended scope (for example, whether a listed spare or alternate belongs in the manifest).
 
 Top-level keys: project, revision, requirements, evidence, materials, processes, risks, checklist, signoff.
 

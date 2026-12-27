@@ -63,6 +63,13 @@ def indexed(data, key):
 def audit(manifest):
     """Audit claims for completeness and consistency; does not authenticate evidence."""
     m = obj(manifest, "manifest")
+    # Guard the entire input, including forward-compatible metadata we do not
+    # interpret, against non-finite numbers and non-JSON data in API calls.
+    # CLI parsing separately rejects non-standard JSON constants.
+    try:
+        json.dumps(m, allow_nan=False)
+    except (TypeError, ValueError, OverflowError, RecursionError) as exc:
+        raise InputError("manifest must contain finite JSON data: " + str(exc)) from exc
     project = string(m.get("project"), "project")
     revision = string(m.get("revision"), "revision")
     requirements = indexed(m, "requirements")
@@ -88,7 +95,7 @@ def audit(manifest):
         path = "evidence." + eid
         rid = string(e.get("requirement_id"), path + ".requirement_id")
         ev_rev = string(e.get("revision"), path + ".revision")
-        method = string(e.get("method"), path + ".method")
+        method = choices(e.get("method"), ("measurement", "inspection", "review", "test"), path + ".method")
         string(e.get("reference"), path + ".reference")
         outcome = choices(e.get("outcome"), ("pass", "fail", "pending"), path + ".outcome")
         if rid not in requirements:
@@ -177,12 +184,15 @@ def audit(manifest):
             elif not isinstance(sub.get("approval_reference"), str) or not sub["approval_reference"].strip():
                 add("materials", "SUBSTITUTION_UNDOCUMENTED", mid, "Substitution approval needs reference")
 
+    process_materials = set()
     for pid, proc in processes.items():
         path = "processes." + pid
         string(proc.get("name"), path + ".name")
         mid = string(proc.get("material_id"), path + ".material_id")
         if mid not in materials:
             add("process", "UNKNOWN_MATERIAL", pid, "Process references undeclared material " + mid)
+        else:
+            process_materials.add(mid)
         qualified = boolean(proc.get("qualified"), path + ".qualified")
         if not qualified:
             add("process", "PROCESS_UNQUALIFIED", pid, "Process qualification outstanding")
@@ -200,6 +210,11 @@ def audit(manifest):
                     add("process", "CONSTRAINT_NOT_MET", pid, name)
                 elif not isinstance(c.get("reference"), str) or not c["reference"].strip():
                     add("process", "CONSTRAINT_UNDOCUMENTED", pid, name)
+
+    for mid, mat in materials.items():
+        if mat["approved"] and mid not in process_materials:
+            add("traceability", "MATERIAL_UNUSED", mid,
+                "Approved material has no linked declared process; review scope", "warning")
 
     for risk_id, risk in risks.items():
         path = "risks." + risk_id
@@ -257,18 +272,22 @@ def _reject_duplicate_keys(pairs):
     return data
 
 
+def _reject_constant(value):
+    raise InputError("Non-finite JSON constant: " + value)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", help="JSON manifest file, or - for stdin")
     args = parser.parse_args(argv)
     try:
         if args.manifest == "-":
-            manifest = json.load(sys.stdin, object_pairs_hook=_reject_duplicate_keys)
+            manifest = json.load(sys.stdin, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
         else:
             with open(args.manifest, encoding="utf-8") as f:
-                manifest = json.load(f, object_pairs_hook=_reject_duplicate_keys)
+                manifest = json.load(f, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
         report = audit(manifest)
-    except (InputError, OSError, json.JSONDecodeError, UnicodeError) as exc:
+    except (InputError, OSError, json.JSONDecodeError, UnicodeError, RecursionError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
