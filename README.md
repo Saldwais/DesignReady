@@ -95,3 +95,15 @@ Candidate extensions: controlled schema evolution, signed evidence and independe
 ## Credits & license
 
 Independent open-source engineering tool by Saleh Aldwais. MIT license.
+
+## Compare design revisions
+
+```sh
+python designready.py examples/complete.json --compare examples/blocked.json
+```
+
+Reports added, removed, and modified records by ID, plus new, persistent, and no-longer-reported findings. Both manifests must belong to the same project. Exit status describes the current manifest as before. A finding may disappear because a record was removed, so review removed records too. To verify artifacts in both revisions, provide both `--artifact-root` and `--previous-artifact-root` (they may point to the same directory).
+
+## Latest verification
+
+On December 30, 2026, `python3 -m unittest discover -s tests -v`: **58/58 tests passed**. See [verification results](validation/2026-12-30-development.md). Documentary audit only; this does not authenticate evidence or authorize manufacturing.
