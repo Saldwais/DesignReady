@@ -359,18 +359,90 @@ def _reject_constant(value):
     raise InputError("Non-finite JSON constant: " + value)
 
 
+def compare_revisions(previous, current, *, artifact_root=None, previous_artifact_root=None):
+    """Compare two audited manifests of the same project by stable record IDs."""
+    before = audit(previous, artifact_root=previous_artifact_root)
+    after = audit(current, artifact_root=artifact_root)
+    if previous["project"] != current["project"]:
+        raise InputError("cannot compare manifests from different projects")
+
+    def canonical(value):
+        return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
+
+    changes = {}
+    for section in ("requirements", "evidence", "materials", "processes", "risks", "checklist"):
+        old, new_ = indexed(previous, section), indexed(current, section)
+        modified = []
+        for key in sorted(old.keys() & new_.keys()):
+            fields = sorted(k for k in old[key].keys() | new_[key].keys()
+                            if (k in old[key]) != (k in new_[key])
+                            or canonical(old[key].get(k)) != canonical(new_[key].get(k)))
+            if fields:
+                modified.append({"id": key, "fields": fields})
+        changes[section] = {
+            "added": sorted(new_.keys() - old.keys()),
+            "removed": sorted(old.keys() - new_.keys()),
+            "modified": modified,
+        }
+
+    def finding_key(f):
+        return (f["dimension"], f["code"], f["item"], f["detail"], f["level"])
+
+    old_findings = {finding_key(f): f for f in before["findings"]}
+    new_findings = {finding_key(f): f for f in after["findings"]}
+    sections = {"requirements", "evidence", "materials", "processes", "risks", "checklist"}
+    other_changes = sorted(
+        k for k in previous.keys() | current.keys()
+        if k not in sections and (
+            (k in previous) != (k in current)
+            or canonical(previous.get(k)) != canonical(current.get(k))))
+    report = dict(after)
+    report["revision_comparison"] = {
+        "previous_revision": before["revision"],
+        "current_revision": after["revision"],
+        "previous_status": before["status"],
+        "current_status": after["status"],
+        "blocker_delta": after["blockers"] - before["blockers"],
+        "warning_delta": after["warnings"] - before["warnings"],
+        "changes": changes,
+        "changed_top_level_fields": other_changes,
+        "new_findings": [new_findings[k] for k in sorted(new_findings.keys() - old_findings.keys())],
+        "no_longer_reported_findings": [old_findings[k] for k in sorted(old_findings.keys() - new_findings.keys())],
+        "persistent_findings": [new_findings[k] for k in sorted(new_findings.keys() & old_findings.keys())],
+        "limitation": "A finding can disappear because its record was removed. Check removed records; absence does not prove the underlying issue was fixed.",
+    }
+    return report
+
+
+def _load_manifest(path):
+    if path == "-":
+        return json.load(sys.stdin, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
+    with open(path, encoding="utf-8") as f:
+        return json.load(f, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", help="JSON manifest file, or - for stdin")
     parser.add_argument("--artifact-root", help="Require matching local SHA-256 artifacts for each current passing evidence record")
+    parser.add_argument("--compare", help="Previous JSON manifest of the same project; report revision changes")
+    parser.add_argument("--previous-artifact-root", help="Artifact directory for the previous manifest; requires --compare and --artifact-root")
     args = parser.parse_args(argv)
     try:
-        if args.manifest == "-":
-            manifest = json.load(sys.stdin, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
+        if args.compare == "-":
+            raise InputError("--compare must be a file")
+        if args.compare is None and args.previous_artifact_root is not None:
+            raise InputError("--previous-artifact-root requires --compare")
+        if args.compare is not None:
+            if (args.artifact_root is None) != (args.previous_artifact_root is None):
+                raise InputError("comparing artifacts requires both --artifact-root and --previous-artifact-root")
+        manifest = _load_manifest(args.manifest)
+        if args.compare is not None:
+            report = compare_revisions(_load_manifest(args.compare), manifest,
+                                       artifact_root=args.artifact_root,
+                                       previous_artifact_root=args.previous_artifact_root)
         else:
-            with open(args.manifest, encoding="utf-8") as f:
-                manifest = json.load(f, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
-        report = audit(manifest, artifact_root=args.artifact_root)
+            report = audit(manifest, artifact_root=args.artifact_root)
     except (InputError, OSError, json.JSONDecodeError, UnicodeError, RecursionError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 2
